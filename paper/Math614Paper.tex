@@ -1,0 +1,385 @@
+\documentclass{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,latexsym,paralist,url,graphicx, parskip}
+\usepackage{fancyhdr}
+
+\theoremstyle{definition}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem*{resources}{Resources}
+
+\newcommand{\name}[2]{\noindent\textbf{Name: #1}\hfill \textbf{UIN: #2}
+  \newcommand{\myName}{#1}
+  \newcommand{\myUIN}{#2}
+}
+
+\newcommand{\N}{\mathbf{N}}
+\newcommand{\R}{\mathbf{R}}
+\newcommand{\Z}{\mathbf{Z}}
+
+\fancyhead[L]{\myName}
+\fancyhead[R]{\myUIN}
+\pagestyle{fancy}
+
+\begin{document}
+
+
+\begin{center}
+{\large
+\textbf{Markov Operator Dynamics for Persistence Homology of Point Clouds in 
+Topological Data Analysis}}
+\end{center}
+\vspace{0.5em}
+
+\name{Rithik Vazzalwar}{436009779} 
+
+\vfill
+\newpage
+
+
+\begin{abstract}
+
+We start by using Takens Theorem to sample hourly financial data 
+into Time-Delay Embeddings 
+using the returns feature. We then formed point clouds and from 
+here $H_0$ and $H_1$ groups that show us the persistence of the 
+data and then split these weekly geometries and relating features 
+by clustering across 4 stochastic states to observe correlations 
+between state-to-state transitions. With the 4 topological states having a 
+Kruskal-Wallis score of $p < 10^{-5}$, we have evidence to believe that the  
+states are statistically unique and exemplify different attributes 
+of the market regimes. After analyzing these state transitions, we have a base test 
+negative log likelihood of 1.0565, beating a truly random state 
+selection: ln(4) = 1.3863, showing that our transitions have real market predictability. 
+Here, annualized realized volatility 
+is found to contribute the most (+0.0989 $\Delta$ NLL) with
+intra-window max drawdown being the next highest 
+(+0.0963 $\Delta$ NLL), followed by cumulative return, relative 
+volume, and mean VIX at +0.0593, +0.0554, and +0.0140 $\Delta$ NLL 
+respectively.  
+
+\end{abstract}
+
+\section{Introduction}
+
+Persistence homology in time series Topological Data Analysis 
+has been a key tool to find and measure temporal patterns and 
+periodic behavior in data. From Takens' theorem, a compact 
+manifold $M$ of dimension $m$ with pairs $(\phi,y)$, 
+where $\phi:M \rightarrow M$ is a smooth diffeomorphism and 
+$y:M \rightarrow \R$ is a smooth function, has a generic 
+property that the map $\Phi_{(\phi,y)}:M \rightarrow \mathbb{R}^{2m+1}$, 
+defined by 
+\[
+\Phi_{(\phi,y)}(x) = \big(y(x), y(\phi(x)), \dots, y(\phi^{2m}(x))\big)
+\]
+is an embedding. This allows us to use one feature of the 
+state-space to accurately depict the entire space's dynamics. 
+
+In Markov Dynamics, we define the finite state space as 
+$S = \{s_1, s_2, ..., s_n\}$ and model a transition matrix 
+$A \in [0,1]^{n \times n}$ with the probabilities of each 
+state-to-state transition, updated each time they occur.
+However, we will use the newer more comprehensive 
+version where we define each row of the transition matrix 
+$A$ as a probabilistic curve of transition probabilities where 
+a seen state-to-state result updates the surrounding states as 
+well to make a more descriptive matrix rather than a sparse one 
+for large $n$ (Rovirosa $\&$ Schmolze, 2026). We will mathematically 
+model this as a feature-conditioned, time-inhomogeneous Markov Chain 
+where at each time $t$ the transition operator $\hat{A}$ is 
+constructed row-by-row as 
+\[\hat{A}_t(i,\cdot)=\hat{p}_\theta(\cdot | X_t = s_i, F_t)\] 
+where $X_t$ is the current state, $F_t$ is the set of current 
+features we have, and $\hat{p}_\theta$ is the time-dependent 
+probabilistic curve generated from pre-built weights of a 
+transitional neural network. Using a smoothing function and a 
+model like Adam to train the weights of the neural network, 
+we can generate a constant set of weights and biases $\theta$ 
+such that $\hat{p}^{(h)}_\theta = \text{softmax}(g^{(h)}_\theta([e(X_t), F_t]))$ 
+can then be made to make our transition probability distribution, 
+thus implementing our Markov Chain with a neural network. 
+
+In topological data analysis, persistent homology is used to 
+detect the lifespans of topological holes, which can tell us 
+information like periodicity and connectedness within the dataset. 
+We can do this by creating TDEs (Time-Delay Embeddings) to 
+generate reconstructed spaces which then make persistence diagrams
+that show the birth and death of the different homology types 
+$H_0, H_1,...$ in the data (Dakurah $\&$ Cisewski-Kehe, 2026).
+
+In this paper, I will first construct a series of TDEs on financial 
+data and generate a persistence diagram for each point cloud. 
+Then, I will vectorize each of these diagrams along with the data's 
+features that were involved. Finally, I will construct a set of 
+vector-states and form a Markov NN transition matrix. The goal is 
+to find patterns in transitions of the topologies, like for example, 
+the likelihood of periodic behavior to emerge from a certain type 
+of noise or the splitting of a homology group into multiple 
+groups creating a bifurcation. 
+
+
+
+\section{Generating Topologies}
+
+In order to have the required amount of data to generate enough 
+point clouds, I will be using the yfinance dataset from python. 
+Here, my TDEs will use the market returns as my main feature  
+which is standardized by the window it's in using 
+\[\tilde{r}_t = \frac{r_t - \mu_{W_k}}{\sigma_{W_k} + \epsilon}\]
+where $\mu_{W_k}$ and $\sigma_{W_k}$ are the window's mean and standard 
+deviation, and $\epsilon$ is used to offset any market flats to 
+avoid a division by zero error. The TDEs will
+span $L=$ 70 hours (about 2 weeks) where each point 
+$p \in \mathbb{R}^{4}$ will have $M=$ 3 delays with  
+$\tau=$ 2 hour gap between each, giving us  
+\[p = (\tilde{r}(t), \tilde{r}(t+2), \tilde{r}(t+4), \tilde{r}(t+6))\]  
+with $t$ incrementing by 1, giving us about 
+64 points per window/point cloud.
+
+\begin{figure}[ht]
+  \centering
+  \begin{minipage}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/PointCloud.png}
+    \caption{Example point cloud with $p_i=(x_i,y_i,z_i,w_i)$.}
+    \label{fig:point_cloud}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=0.85\textwidth]{figures/PersistenceDiagram.png}
+    \caption{Example persistence diagram with birth/death times.}
+    \label{fig:persistence_diagram}
+  \end{minipage}
+\end{figure}
+
+From here, a persistence diagram will be extracted from each point 
+cloud via ripser, and by overlapping 2-week windows by 1 week, 
+over the course of 2 years (about 100 weeks), we will have about 
+100 persistence diagrams. From here, persim will be used to 
+vectorize each diagram and after adding some averaged features, 
+we have the current state and features for the Markov operator. 
+
+
+\section{Markov Stochastic Operator}
+
+To construct the Markov NN, I will use pytorch with 1 hidden layer: $16$, 
+using a 70/15/15 split for training, validating, and testing. 
+To make the Markov operator well representative of the data, 
+I will use 4 cluster k-means to make a 4 state space where 
+the one-hot encoding of current state is $e(X_t) \in \{0,1\}^4$ with 
+the market variates $F_t \in \mathbb{R}^5$. The k-means will fit 
+exclusively on the topological features: max\_pers, total\_pers, 
+entropy, and loop\_count, while the market features (covariates): 
+ann\_vol, cum\_ret, max\_dd, rel\_vol, and vix will be standardized. 
+I will then use the activation function GELU, dropout $p=0.3$, optimizer 
+Adam, and validation-based early stopping to prevent overfitting. 
+Finally, my diagnosis metrics will rely on Row Heterogeneity $\rho(\hat{A})$, 
+Row Entropy $H(\hat{A}_t)$, Dobrushin Coefficient $\delta(\hat{A}_t)$, 
+Permutation Importance, and the State-Free baseline to perform a feature-only 
+analysis.
+
+\section{Results}
+
+\subsection{Topological State Space Characterization}
+
+Applying 4-cluster k-means to the $H_1$ persistence summary 
+features splits the windows into our four unique 
+topological states. Table 1 summarizes 
+the unscaled persistence feature distributions across each state, 
+with Kruskal-Wallis tests across all four clusters.
+
+\begin{table}[ht]
+\centering
+\caption{Unscaled $H_1$ persistence diagram feature distributions 
+(mean $\pm$ std) and Kruskal-Wallis test statistics across the 
+four discrete Markov states.}
+
+\label{tab:state_profiles}
+\begin{tabular}{lcccc}
+\hline
+\textbf{State} & \textbf{Max Persistence} & 
+\textbf{Total Persistence} & \textbf{Persistence Entropy} & 
+\textbf{Loop Count} \\
+\hline
+State $s_0$ (Dominant Cycle)  & $0.386 \pm 0.128$ & $2.504 \pm 0.696$ & $2.690 \pm 0.119$ & $20.35 \pm 1.33$ \\
+State $s_1$ (Transitional)    & $0.278 \pm 0.102$ & $1.483 \pm 0.424$ & $2.435 \pm 0.123$ & $16.05 \pm 1.28$ \\
+State $s_2$ (Low Complexity)  & $0.298 \pm 0.102$ & $1.195 \pm 0.398$ & $2.050 \pm 0.170$ & $11.33 \pm 1.74$ \\
+State $s_3$ (Multi-Loop High) & $0.347 \pm 0.103$ & $2.962 \pm 0.748$ & $2.960 \pm 0.090$ & $26.89 \pm 1.73$ \\
+\hline
+\textbf{Kruskal--Wallis $H$} & $27.10$ & $97.78$ & $146.26$ & $163.31$ \\
+\textbf{$p$-value}            & $5.60 \times 10^{-6}$ & $4.66 \times 10^{-21}$ & $1.69 \times 10^{-31}$ & $3.55 \times 10^{-35}$ \\
+\hline
+\end{tabular}
+\end{table}
+
+
+
+The data shows that all four topological states are separate 
+with very high statistical significance ($p < 10^{-5}$), with loop count 
+($H = 163.31$) and persistence entropy ($H = 146.26$) being the  
+primary separators. Pairwise Dunn post-hoc 
+comparisons confirm that State $s_2$ covers a 
+low-activity topology with the fewest $H_1$ loops 
+($11.33 \pm 1.74$) and lowest entropy ($2.050 \pm 0.170$) with 
+($p < 0.001$) against all other states. State $s_1$ captures an 
+intermediate activity ($16.05 \pm 1.28$ loops) with the lowest 
+average maximum persistence ($0.278 \pm 0.102$). Finally, states 
+$s_0$ and $s_3$ represent high-activity topologies that 
+share statistically identical maximum persistence 
+($p = 1.000$) and total persistence ($p = 1.000$), but statistically 
+distinct in persistence entropy ($p = 0.035$). State $s_0$ 
+concentrates topological lifetime into a strong dominant cycle 
+($0.386 \pm 0.128$), while state $s_3$ distributes persistence 
+dynamically across many loops ($26.89 \pm 1.73$) with entropy 
+($2.960 \pm 0.090$).
+
+
+\subsection{Topological Market Dynamics and Neural Operator Diagnostics}
+
+To connect the topological state space to underlying market 
+conditions, Table 2 shows the average 
+market covariates across windows assigned to each discrete state. 
+In it, there's a clear inverse relationship between $H_1$ loop complexity 
+and market stress. State $s_2$ (the sparse loops, mean: 11.33) 
+coincides with the most dynamically chaotic market episodes, 
+showing the highest annualized volatility (18.49\%), 
+raised VIX (21.62), deepest intra-window drawdown (-3.64\%), 
+and highest relative volume (1.071). On the other hand, state $s_3$ 
+(with dense multi-loop windows, mean: 26.89) aligns with 
+calm, positive-trend weeks characterized by the lowest 
+volatility (12.37\%), lowest VIX (18.20), shallowest 
+drawdown (-1.83\%), and strongest positive cumulative return 
+(+1.50\%). Geometrically, strong directional trends 
+align the returns almost linearly, stretching the Takens delay 
+embedding and suppressing closed loop lifespans, 
+while low-volatility mean-reverting markets generate dense cyclic 
+point clouds and high-lifespan persistence diagrams.
+
+\begin{table}[ht]
+\centering
+\caption{Mean market covariates across the four topological 
+Markov states.}
+
+\label{tab:market_profiles}
+\begin{tabular}{lccccc}
+\hline
+\textbf{State} & \textbf{Ann. Vol} & \textbf{Cum. Return} & 
+\textbf{Max Drawdown} & \textbf{Rel. Volume} & \textbf{Mean VIX} \\
+\hline
+State $s_0$ (Dominant Cycle)  & $0.140$ & $-0.0047$ & $-0.0309$ & $1.037$ & $18.55$ \\
+State $s_1$ (Transitional)    & $0.141$ & $+0.0099$ & $-0.0242$ & $1.004$ & $18.26$ \\
+State $s_2$ (Crisis / Sparse) & $0.185$ & $-0.0018$ & $-0.0364$ & $1.071$ & $21.62$ \\
+State $s_3$ (Calm Multi-Loop) & $0.124$ & $+0.0150$ & $-0.0183$ & $0.921$ & $18.20$ \\
+\hline
+\end{tabular}
+\end{table}
+
+
+Evaluating the trained neural Markov operator $\{\hat{A}_t\}$ on 
+the time-series test split gives us a base test negative 
+log-likelihood (NLL) of $1.0565$ (improving substantially over 
+the uniform baseline $\ln 4 \approx 1.3863$). Comparing the 
+operator with the separate time features $F_t$ of the market 
+shows a statistically significant positive Spearman correlation 
+between operator row entropy $H(\hat{A}_t)$ and annualized realized 
+volatility ($r = 0.571, \; p = 0.0012$), while row heterogeneity 
+$\rho(\hat{A}_t)$ shows no significant linear dependence on VIX 
+($r = 0.127, \; p = 0.5112$). Unlike raw return 
+discretizations where high volatility concentrates probability 
+mass into extreme tail bins and lowers entropy, elevated realized 
+volatility spreads across topological state transitions, increasing 
+the following week's uncertainty.
+
+\begin{table}[ht]
+\centering
+\caption{Permutation feature importance on the held-out test split 
+($20$ repeats; Base Test NLL $= 1.0565$).}
+\label{tab:perm_importance}
+\begin{tabular}{lccc}
+\hline
+\textbf{Covariate} & \textbf{Mean $\Delta$ NLL} & 
+\textbf{Std $\Delta$ NLL} & \textbf{Mean TV Shift} \\
+\hline
+Annualized Volatility (\texttt{Ann\_Vol}) & $+0.0989$ & $0.0563$ & $0.1071$ \\
+Intra-Window Max Drawdown (\texttt{Max\_DD}) & $+0.0963$ & $0.0644$ & $0.1368$ \\
+Cumulative Window Return (\texttt{Cum\_Ret}) & $+0.0593$ & $0.0587$ & $0.1410$ \\
+Mean Relative Volume (\texttt{Rel\_Vol}) & $+0.0554$ & $0.0333$ & $0.0889$ \\
+Mean VIX Level (\texttt{VIX}) & $+0.0140$ & $0.0141$ & $0.0327$ \\
+\hline
+\end{tabular}
+\end{table}
+
+
+Finally, moving across the five 
+covariates (Table 3) shows that every 
+market feature contributes a positive predictive 
+signal ($\Delta \text{NLL} > 0$). Here, the price changes given by annualized 
+volatility ($\Delta \text{NLL} = +0.0989$) and across maximum 
+window drawdown ($\Delta \text{NLL} = +0.0963$) accounts for the 
+largest gains in test log-likelihood, while cumulative return 
+($\text{TV Shift} = 0.1410$) and maximum drawdown 
+($\text{TV Shift} = 0.1368$) give the strongest geometric shifts 
+in the transition rows. By comparison, forward-looking 
+VIX produces the smallest perturbation 
+($\Delta \text{NLL} = +0.0140$, $\text{TV Shift} = 0.0327$), 
+showing that topological state transitions are controlled 
+primarily by given intra-day return dynamics rather than 
+implied volatility expectations.
+
+
+
+
+\section{Conclusion}
+
+Through analysis of the structural behaviors of the transition matrix, we have that
+as realized volatility increases, row entropy increases due to a Spearman rank correlation 
+of $r = +0.571$ with high statistical significance ($p = 0.0012$) so  
+high market fluctuations lead to higher uncertainty between 
+state-to-state transitions. However, there is no statistical 
+significance between changing row heterogeneity and a fluctuation in 
+VIX score ($p = 0.5112$). Our final matrix results tell us that state 2 and state 3 
+inversely track market stress with state 2 displaying crisis and sharp-trend regimes by 
+covering the fewest $H_1$ loops (11.33) and the lowest persistence entropy (2.050) 
+capturing the highest market stress. However, state 3 covers the calm, mean-reverting, and 
+multi-loop regimes having the most $H_1$ loops (26.89) and the highest persistence 
+entropy (2.960). State 0 covers dominant cycles with the highest single-loop persistence 
+(0.386 $\pm$ 0.128), high total persistence (2.504 $\pm$ 0.696), average of 
+20.35 $\pm$ 1.33 loops, and an average entropy of 2.690 $\pm$ 0.119. This is shown to occur
+in moderate volatility (13.96\%), slightly negative return (-0.47\%), drawdown -3.09\%, 
+and mean VIX of 18.55. Finally, state 1 is shown to cover moderate, transitional regimes 
+with the lowest average max persistence (0.278 $\pm$ 0.102), moderate total persistence 
+(1.483 $\pm$ 0.424), an average of 16.05 $\pm$ 1.28 loops, and an average entropy of 
+2.435 $\pm$ 0.123. This is shown to occur in moderate volatility (14.13\%), positive 
+return (+0.99\%), a drawdown of -2.42\%, and a mean VIX of 18.26. Finally, the 
+$\rho$-series which tells us the average total variation (TV) between all starting states 
+and their destinations has mean: 0.2514, std: 0.0877, and peak: 0.4372 which tells us 
+that knowing the current topological state changes next week's transition probabilities 
+by 25.1\% on average and up to 43.7\%. Meanwhile, the Dobrushin Coefficient which 
+tells us the maximum total variation between any 2 rows has 
+mean: 0.3815, std: 0.1343, peak: 0.7553 showing that the market retains strong regime 
+memory rather than mixing to uniform in a single week. Overall, the results of this study 
+are fairly promising, with potential future paths being Ulam's method using neural transfer 
+involving approximating infinite-dimensional Perron-Frobenius transfer operator 
+$P: L^1(X) \rightarrow L^1(X)$ by partitioning the phase space into cells and estimating 
+transition probabilities into cells.
+
+
+\vfill
+\newpage
+
+
+
+\begin{resources}
+  Takens, F. (1981). Detecting strange attractors in turbulence. In D. Rand \& L.-S. Young (Eds.), \textit{Dynamical systems and turbulence, Warwick 1980} (Vol. 898, pp. 366--381). Springer. \url{https://doi.org/10.1007/BFb0091924}
+
+  Dakurah, S. and Cisewski-Kehe, J. (2026). A subsequence approach to topological data analysis for irregularly-spaced time series. \textit{Journal of Applied and Computational Topology}, 10(4), Article 29. \url{https://doi.org/10.1007/s41468-026-00257-9}
+
+  Rovirosa, J., and Schmolze, J. (2026). Learning time-inhomogeneous Markov dynamics in financial time series via neural parameterization. \url{https://arxiv.org/abs/2605.04690}
+
+  Carlsson, Gunnar, and Mikael Vejdemo-Johansson. Topological Data Analysis with Applications. Cambridge University Press, 2021.
+\end{resources}
+
+
+\end{document}
