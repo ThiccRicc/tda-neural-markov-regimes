@@ -48,3 +48,25 @@ This project tracks how the geometric shape of stock market price movements chan
 │   └── PersistenceDiagram.png       # Example H0/H1 persistence diagram
 └── notebooks/
     └── tda_markov_pipeline.ipynb    # Full Python pipeline (data, TDA, clustering, PyTorch)
+```
+
+## Quick Start
+
+1. **Clone the repo:**
+```bash
+   git clone [https://github.com/](https://github.com/)<your-username>/<your-repo-name>.git
+   cd <your-repo-name>
+```
+3. **Install Dependencies:**
+```bash
+  pip install -r requirements.txt
+```
+3. **Run the Notebook**  
+  Open `notebooks/tda_markov_pipeline.ipynb` in Jupyter Notebook or VSCode and run all cells from top to bottom.
+
+## References
+
+* **Takens, F. (1981).** Detecting strange attractors in turbulence. In D. Rand & L.-S. Young (Eds.), *Dynamical Systems and Turbulence, Warwick 1980* (Vol. 898, pp. 366–381). Springer. https://doi.org/10.1007/BFb0091924
+* **Dakurah, S., & Cisewski-Kehe, J. (2026).** A subsequence approach to topological data analysis for irregularly-spaced time series. *Journal of Applied and Computational Topology*, 10(4), Article 29. https://doi.org/10.1007/s41468-026-00257-9
+* **Rovirosa, J., & Schmolze, J. (2026).** Learning time-inhomogeneous Markov dynamics in financial time series via neural parameterization. *arXiv preprint* [arXiv:2605.04690](https://arxiv.org/pdf/2605.04690).
+* **Carlsson, G., & Vejdemo-Johansson, M. (2021).** *Topological Data Analysis with Applications*. Cambridge University Press.
